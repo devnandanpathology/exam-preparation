@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BE IT SEM-3 • Study Zine</title>
+<script src="data.js"></script>
+<script>
+(function () {
+  var savedTheme = localStorage.getItem('study_zine_theme');
+  var defTheme = (window.DEFAULT_SITE_DATA && window.DEFAULT_SITE_DATA.settings && window.DEFAULT_SITE_DATA.settings.defaultTheme) || 'light';
+  document.documentElement.setAttribute('data-theme', savedTheme || defTheme);
+})();
+</script>
+<style>
+:root {
+  --bg: #FAF8F3;
+  --dot: #d6d3cd;
+  --ink: #141414;
+  --muted: #52524E;
+  --card: #FFFFFF;
+  --border: 2px solid #141414;
+  --sh: 4px 4px 0 #141414;
+  --sh-sm: 2px 2px 0 #141414;
+  --lime: #BEF264;
+  --sky: #BAE6FD;
+  --tan: #FDBA74;
+  --btn-bg: #FFFFFF;
+  --btn-ink: #141414;
+}
+html[data-theme="dark"] {
+  --bg: #0B0F19;
+  --dot: #1E293B;
+  --ink: #F8FAFC;
+  --muted: #94A3B8;
+  --card: #151C2C;
+  --border: 2px solid #E2E8F0;
+  --sh: 4px 4px 0 #000000;
+  --sh-sm: 2px 2px 0 #000000;
+  --btn-bg: #0F172A;
+  --btn-ink: #F8FAFC;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; overflow-x: hidden; width: 100%; }
+body {
+  font-family: 'Space Grotesk', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--dot) 1.1px, transparent 1.1px);
+  background-size: 22px 22px;
+  color: var(--ink);
+  line-height: 1.45;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.wrap { max-width: 1100px; width: 100%; margin: 0 auto; padding: 14px 18px 60px 14px; overflow-x: hidden; }
+
+.topbar {
+  background: var(--card); border: var(--border); box-shadow: var(--sh);
+  border-radius: 13px; padding: 10px 14px; margin-bottom: 18px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+}
+.brand { display: flex; align-items: center; gap: 8px; }
+.brand-badge {
+  background: #141414; color: #BEF264; font-weight: 900; font-size: 0.78rem;
+  padding: 4px 9px; border-radius: 7px; border: 1.5px solid var(--ink);
+}
+.brand-title { font-weight: 900; font-size: 1.05rem; }
+.top-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.search-box {
+  border: var(--border); border-radius: 8px; padding: 7px 11px; font-size: 0.85rem;
+  font-weight: 600; background: var(--bg); color: var(--ink); width: 230px; max-width: 100%;
+}
+
+.subj-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.scard {
+  border: var(--border); box-shadow: var(--sh); border-radius: 15px;
+  padding: 16px; min-width: 0; max-width: 100%; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.scard-hdr {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding-bottom: 8px; border-bottom: 2px dashed rgba(128,128,128,0.35); margin-bottom: 8px;
+}
+.scard-code {
+  font-family: 'Cascadia Code', Consolas, monospace; font-weight: 800; font-size: 0.76rem;
+  background: #141414; color: #fff; padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.2);
+}
+.scard h2 { margin: 4px 0 4px; font-size: 1.22rem; font-weight: 900; }
+.scard-topics { font-size: 0.84rem; opacity: 0.88; margin: 0 0 13px; font-weight: 500; }
+
+.btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.zbtn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  border: var(--border); border-radius: 8px; padding: 8px 8px;
+  font-weight: 800; font-size: 0.8rem; text-decoration: none; cursor: pointer;
+  color: var(--btn-ink); background: var(--btn-bg); box-shadow: var(--sh-sm);
+  transition: transform 0.1s, box-shadow 0.1s; white-space: nowrap;
+}
+.zbtn:hover { transform: translate(-1px, -1px); box-shadow: 3.5px 3.5px 0 var(--ink); }
+.zbtn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.zbtn-ink { background: #141414; color: #FFFFFF; border-color: #141414; }
+html[data-theme="dark"] .zbtn-ink { background: #BEF264; color: #141414; border-color: #E2E8F0; }
+
+.modal-bg {
+  display: none; position: fixed; inset: 0; z-index: 999;
+  background: rgba(15,23,42,0.72); backdrop-filter: blur(3px);
+  align-items: center; justify-content: center; padding: 14px;
+}
+.modal-bg.open { display: flex; }
+.modal-box {
+  background: var(--card); border: var(--border); box-shadow: 6px 6px 0 #000;
+  border-radius: 16px; width: 100%; max-width: 660px; max-height: 86vh;
+  display: flex; flex-direction: column; overflow: hidden; color: var(--ink);
+}
+.modal-hdr {
+  padding: 13px 16px; border-bottom: var(--border);
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+}
+.modal-body { padding: 15px 16px; overflow-y: auto; }
+.orig-list { display: flex; flex-direction: column; gap: 8px; }
+.orig-link {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  background: var(--bg); border: 1.5px solid var(--ink); border-radius: 8px;
+  padding: 8px 11px; text-decoration: none; color: var(--ink); font-size: 0.83rem; font-weight: 700;
+  min-width: 0; width: 100%;
+}
+.orig-link:hover { background: var(--lime); color: #141414; }
+.orig-link span:first-child { overflow-wrap: anywhere; word-break: break-word; min-width: 0; flex: 1; }
+.orig-sz { font-family: 'Cascadia Code', Consolas, monospace; font-size: 0.72rem; background: var(--card); padding: 2px 7px; border: 1px solid var(--ink); border-radius: 5px; white-space: nowrap; flex-shrink: 0; }
+.img-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.img-card { border: 1.5px solid var(--ink); border-radius: 10px; overflow: hidden; background: var(--bg); text-decoration: none; color: var(--ink); }
+.img-card img { width: 100%; height: 140px; object-fit: cover; display: block; }
+.img-card div { padding: 6px 8px; font-size: 0.78rem; font-weight: 700; }
+
+.flashcard {
+  background: var(--bg); border: var(--border); box-shadow: 4px 4px 0 #000;
+  border-radius: 13px; min-height: 210px; padding: 20px 16px; cursor: pointer;
+  display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+}
+.fc-q { font-size: 1.12rem; font-weight: 800; }
+.fc-a { font-size: 0.94rem; text-align: left; white-space: pre-line; line-height: 1.5; font-weight: 500; }
+.opt {
+  display: block; width: 100%; text-align: left; background: var(--bg); color: var(--ink);
+  border: var(--border); border-radius: 9px; padding: 10px 12px; margin: 7px 0;
+  cursor: pointer; font-weight: 700; font-size: 0.9rem;
+}
+.opt:hover { background: var(--sky); color: #141414; }
+.opt.correct { background: var(--lime); color: #141414; }
+.opt.wrong { background: #FDA4AF; color: #141414; }
+
+.footer-pill {
+  background: var(--card); border: var(--border); box-shadow: var(--sh);
+  border-radius: 12px; padding: 10px 18px; display: inline-flex; align-items: center;
+  gap: 10px; font-weight: 900; font-size: 0.88rem; letter-spacing: 0.3px; flex-wrap: wrap; justify-content: center;
+}
+@media (max-width: 780px) {
+  .subj-grid { grid-template-columns: minmax(0, 1fr); }
+  .btn-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .search-box { width: 100%; flex: 1; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge" id="ui-badge"></span>
+      <span class="brand-title" id="ui-title"></span>
+    </div>
+    <div class="top-right">
+      <input id="global-search" class="search-box" type="text" oninput="renderCards()">
+      <button id="theme-btn" class="zbtn" onclick="toggleTheme()" title="Switch Light / Dark Mode">🌙</button>
+    </div>
+  </header>
+
+  <main class="subj-grid" id="subj-grid"></main>
+
+  <footer style="margin-top:26px;display:flex;justify-content:center;">
+    <div class="footer-pill">
+      <span id="ui-fbadge" style="background:#141414;color:#BEF264;padding:3px 9px;border-radius:7px;font-size:0.78rem;"></span>
+      <span id="ui-fname"></span>
+      <span id="ui-fsub" style="color:var(--muted);font-weight:700;font-size:0.8rem;"></span>
+      <a href="admin/" style="color:var(--muted);text-decoration:none;font-size:0.78rem;margin-left:4px;" title="Admin Panel">🔐</a>
+    </div>
+  </footer>
+</div>
+
+<div class="modal-bg" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal-box">
+    <div class="modal-hdr" id="modal-hdr">
+      <strong id="modal-title" style="font-size:1rem;"></strong>
+      <button class="zbtn" style="padding:4px 10px;" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+const STATE_KEY = 'study_zine_state_v1';
+
+function loadInstantState() {
+  try {
+    const cached = localStorage.getItem(STATE_KEY);
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (parsed && parsed.subjects && parsed.settings) return parsed;
+    }
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(window.DEFAULT_SITE_DATA));
+}
+
+let SITE = loadInstantState();
+
+function isDark() {
+  return document.documentElement.getAttribute('data-theme') === 'dark';
+}
+function updateThemeBtn() {
+  document.getElementById('theme-btn').textContent = isDark() ? '☀️ Light' : '🌙 Dark';
+}
+function toggleTheme() {
+  const next = isDark() ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('study_zine_theme', next);
+  updateThemeBtn();
+  renderCards();
+}
+updateThemeBtn();
+
+function applySettings() {
+  const st = SITE.settings || {};
+  document.getElementById('ui-badge').textContent = st.badge || 'BE IT • SEM 3';
+  document.getElementById('ui-title').textContent = st.title || 'Study Zine';
+  document.getElementById('global-search').placeholder = st.searchPlaceholder || '🔍 Search subject or PDF...';
+  document.getElementById('ui-fbadge').textContent = st.footerBadge || '⚡ MADE BY';
+  document.getElementById('ui-fname').textContent = st.footerName || 'VEDANT';
+  document.getElementById('ui-fsub').textContent = st.footerSub || '• VVP IT SEM-3';
+  if (st.lightBg) document.documentElement.style.setProperty('--bg-light-custom', st.lightBg);
+}
+
+function daysLeft(iso) {
+  if (!iso) return 99;
+  return Math.ceil((new Date(iso) - new Date()) / (1000 * 60 * 60 * 24));
+}
+
+function renderCards() {
+  applySettings();
+  const q = (document.getElementById('global-search').value || '').trim().toLowerCase();
+  const dark = isDark();
+  const list = (SITE.subjects || []).map((s, idx) => ({ s, idx })).filter(({ s }) => {
+    if (!q) return true;
+    const matchOrig = (s.originals || []).some(o => o.name.toLowerCase().includes(q));
+    const matchImg = (s.images || []).some(im => im.name.toLowerCase().includes(q));
+    return (s.name || '').toLowerCase().includes(q) || (s.code || '').toLowerCase().includes(q) || (s.topics || '').toLowerCase().includes(q) || matchOrig || matchImg;
+  });
+
+  document.getElementById('subj-grid').innerHTML = list.map(({ s, idx }) => {
+    const d = daysLeft(s.exam);
+    const fcCount = (SITE.flashcards || []).filter(c => c.code === s.code).length;
+    const qCount = (SITE.mcqs || []).filter(m => m.code === s.code).length;
+    const cardBg = dark ? (s.darkBg || '#1E293B') : (s.bg || '#FFFFFF');
+    const imgs = s.images || [];
+    const origs = s.originals || [];
+    return `<article class="scard" style="background:${cardBg}">
+      <div>
+        <div class="scard-hdr">
+          <span class="scard-code">${s.code}</span>
+          <span style="font-weight:800;font-size:0.8rem;">${s.exam_label || ''} ${s.exam ? `(${d > 0 ? d + 'd' : 'Now'})` : ''}</span>
+        </div>
+        <h2>${s.name}</h2>
+        <p class="scard-topics">${s.topics || ''}</p>
+      </div>
+      <div class="btn-grid">
+        ${s.guideUrl ? `<a class="zbtn zbtn-ink" href="${s.guideUrl}" target="_blank" rel="noopener noreferrer">📖 Guide ↗</a>` : ''}
+        ${s.mindmapUrl ? `<a class="zbtn" href="${s.mindmapUrl}" target="_blank" rel="noopener noreferrer">🧠 MindMap ↗</a>` : ''}
+        ${s.readerUrl ? `<a class="zbtn" href="${s.readerUrl}" target="_blank" rel="noopener noreferrer">🎧 Audio ↗</a>` : ''}
+        <button class="zbtn" onclick="openFC(${idx})">🃏 Cards (${fcCount})</button>
+        <button class="zbtn" onclick="openQuiz(${idx})">⚡ Quiz (${qCount})</button>
+        <button class="zbtn" onclick="openOrig(${idx})">📂 Files (${origs.length}${imgs.length ? ' + ' + imgs.length + '🖼️' : ''})</button>
+      </div>
+    </article>`;
+  }).join('') || '<div class="scard" style="background:var(--card)"><b>No matching subject or file found.</b></div>';
+}
+renderCards();
+
+function openModal(title, bg, darkBg, html) {
+  document.getElementById('modal-hdr').style.background = isDark() ? (darkBg || '#1E293B') : (bg || '#FFFFFF');
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = html;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+}
+
+function openOrig(idx) {
+  const s = SITE.subjects[idx];
+  const origs = s.originals || [];
+  const imgs = s.images || [];
+  let html = '';
+  if (origs.length) {
+    html += `<div class="orig-list">` + origs.map(o =>
+      `<a class="orig-link" href="${o.url}" target="_blank" rel="noopener noreferrer"><span>📄 ${o.name}</span><span class="orig-sz">${o.size || 'PDF'} ↗</span></a>`
+    ).join('') + `</div>`;
+  }
+  if (imgs.length) {
+    html += `<h4 style="margin:14px 0 8px;">🖼️ Study Images (${imgs.length})</h4><div class="img-grid">` + imgs.map(im =>
+      `<a class="img-card" href="${im.url}" target="_blank" rel="noopener noreferrer"><img src="${im.url}" alt="${im.name}"><div>${im.name} ↗</div></a>`
+    ).join('') + `</div>`;
+  }
+  if (!origs.length && !imgs.length) {
+    html = `<p style="font-weight:700;">No files added yet. Add PDFs or Images in <code>/admin</code>.</p>`;
+  }
+  openModal(`📂 ${s.short || s.code} — Files & Images`, s.bg, s.darkBg, html);
+}
+
+let fcDeck = [], fcIdx = 0, fcFlipped = false;
+function openFC(idx) {
+  const s = SITE.subjects[idx];
+  fcDeck = (SITE.flashcards || []).filter(c => c.code === s.code);
+  fcIdx = 0; fcFlipped = false;
+  openModal(`🃏 ${s.short || s.code} — Flashcards (${fcDeck.length})`, s.bg, s.darkBg, `<div id="fc-modal-area"></div>`);
+  renderFC();
+}
+function renderFC() {
+  const area = document.getElementById('fc-modal-area');
+  if (!area) return;
+  if (!fcDeck.length) { area.innerHTML = '<p>No flashcards yet for this subject.</p>'; return; }
+  const c = fcDeck[fcIdx];
+  area.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:800;font-size:0.85rem;">
+      <span>Card ${fcIdx + 1} / ${fcDeck.length} • ${c.tag || 'Card'}</span>
+      <button class="zbtn" style="padding:4px 10px;" onclick="speakFC()">🔊 Speak</button>
+    </div>
+    <div class="flashcard" onclick="fcFlipped=!fcFlipped;renderFC();">
+      <div class="${fcFlipped ? 'fc-a' : 'fc-q'}">${fcFlipped ? c.a : c.q}</div>
+      <div style="margin-top:14px;font-size:0.78rem;font-weight:700;color:var(--muted);">${fcFlipped ? 'Tap to flip back' : 'Tap card to reveal answer'}</div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;">
+      <button class="zbtn" style="background:var(--tan);color:#141414;" onclick="fcDeck.splice(Math.min(fcIdx+4,fcDeck.length),0,fcDeck[fcIdx]);fcIdx=(fcIdx+1)%fcDeck.length;fcFlipped=false;renderFC();">🔁 Again</button>
+      <button class="zbtn" style="background:var(--lime);color:#141414;" onclick="fcIdx=(fcIdx+1)%fcDeck.length;fcFlipped=false;renderFC();">✅ Got It →</button>
+    </div>
+  `;
+}
+function speakFC() {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const c = fcDeck[fcIdx];
+  window.speechSynthesis.speak(new SpeechSynthesisUtterance(fcFlipped ? c.a : c.q));
+}
+
+let qDeck = [], qIdx = 0, qScore = 0, qAnswered = false;
+function openQuiz(idx) {
+  const s = SITE.subjects[idx];
+  qDeck = (SITE.mcqs || []).filter(m => m.code === s.code);
+  qIdx = 0; qScore = 0;
+  openModal(`⚡ ${s.short || s.code} — Quick Quiz (${qDeck.length} Qs)`, s.bg, s.darkBg, `<div id="q-modal-area"></div>`);
+  renderQuiz();
+}
+function renderQuiz() {
+  const area = document.getElementById('q-modal-area');
+  if (!area) return;
+  if (!qDeck.length) { area.innerHTML = '<p>No quiz questions yet for this subject.</p>'; return; }
+  if (qIdx >= qDeck.length) {
+    area.innerHTML = `<div style="text-align:center;padding:16px;"><h3>🎉 Quiz Complete!</h3><p style="font-size:1.1rem;">Score: <b>${qScore} / ${qDeck.length}</b></p><button class="zbtn zbtn-ink" onclick="qIdx=0;qScore=0;renderQuiz();">🔄 Play Again</button></div>`;
+    return;
+  }
+  qAnswered = false;
+  const q = qDeck[qIdx];
+  area.innerHTML = `
+    <div style="display:flex;justify-content:space-between;font-weight:800;font-size:0.84rem;margin-bottom:8px;">
+      <span>Question ${qIdx + 1} / ${qDeck.length}</span>
+      <span>Score: ${qScore}</span>
+    </div>
+    <h3 style="margin:0 0 10px;font-size:1.05rem;">${q.q}</h3>
+    <div id="qm-opts">${q.opts.map((o, i) => `<button class="opt" onclick="pickQM(${i}, this)">${o}</button>`).join('')}</div>
+    <div id="qm-exp"></div>
+  `;
+}
+function pickQM(i, btn) {
+  if (qAnswered) return;
+  qAnswered = true;
+  const q = qDeck[qIdx];
+  const btns = document.querySelectorAll('#qm-opts .opt');
+  btns[q.ans].classList.add('correct');
+  if (i === q.ans) qScore++; else btn.classList.add('wrong');
+  document.getElementById('qm-exp').innerHTML = `<div style="margin-top:10px;padding:10px;border:2px solid var(--ink);border-radius:8px;background:var(--sky);color:#141414;font-size:0.86rem;font-weight:600;"><b>Explanation:</b> ${q.exp}</div><button class="zbtn zbtn-ink" style="margin-top:10px;" onclick="qIdx++;renderQuiz();">Next →</button>`;
+}
+
+// Non-blocking background sync with Google Sheet (0 ms render impact)
+(function syncFromSheet() {
+  const url = (SITE.settings && SITE.settings.scriptUrl) || '';
+  if (!url) return;
+  fetch(url).then(r => r.json()).then(res => {
+    if (res && res.ok && !res.empty && res.data) {
+      if (res.updatedAt !== SITE.updatedAt) {
+        res.data.updatedAt = res.updatedAt;
+        SITE = res.data;
+        localStorage.setItem(STATE_KEY, JSON.stringify(SITE));
+        renderCards();
+      }
+    }
+  }).catch(() => {});
+})();
+</script>
+</body>
+</html>

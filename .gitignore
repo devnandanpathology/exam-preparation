@@ -1,0 +1,4 @@
+# Code-only repo: all PDFs live in Google Drive, not Git!
+*.pdf
+.DS_Store
+Thumbs.db

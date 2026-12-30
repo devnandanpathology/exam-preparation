@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Panel • Study Zine</title>
+<script src="../data.js"></script>
+<style>
+:root {
+  --bg: #FAF8F3; --ink: #141414; --card: #FFFFFF;
+  --border: 2px solid #141414; --sh: 4px 4px 0 #141414; --sh-sm: 2px 2px 0 #141414;
+  --lime: #BEF264; --sky: #BAE6FD; --tan: #FDBA74; --rose: #FECDD3;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg); color: var(--ink); line-height: 1.45;
+  background-image: radial-gradient(#d6d3cd 1.1px, transparent 1.1px); background-size: 22px 22px;
+}
+.wrap { max-width: 1120px; margin: 0 auto; padding: 14px 16px 70px; }
+.nav {
+  background: var(--card); border: var(--border); box-shadow: var(--sh);
+  border-radius: 13px; padding: 10px 14px; margin-bottom: 16px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+}
+.card {
+  background: var(--card); border: var(--border); box-shadow: var(--sh);
+  border-radius: 14px; padding: 16px; margin-bottom: 16px;
+}
+.btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  border: var(--border); border-radius: 8px; padding: 7px 12px;
+  font-weight: 800; font-size: 0.82rem; cursor: pointer; background: #fff;
+  color: var(--ink); box-shadow: var(--sh-sm); text-decoration: none;
+}
+.btn:hover { transform: translate(-1px, -1px); box-shadow: 3.5px 3.5px 0 var(--ink); }
+.btn-ink { background: var(--ink); color: #fff; }
+.btn-lime { background: var(--lime); }
+.btn-sky { background: var(--sky); }
+.btn-tan { background: var(--tan); }
+.btn-rose { background: var(--rose); }
+.tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+.tab {
+  border: var(--border); border-radius: 9px; padding: 8px 14px;
+  font-weight: 800; font-size: 0.85rem; cursor: pointer; background: var(--card);
+}
+.tab.active { background: var(--lime); box-shadow: var(--sh-sm); }
+.panel { display: none; }
+.panel.active { display: block; }
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+label { display: block; font-weight: 800; font-size: 0.8rem; margin-bottom: 4px; }
+input[type="text"], input[type="password"], input[type="color"], select, textarea {
+  width: 100%; border: var(--border); border-radius: 8px; padding: 7px 10px;
+  font-family: inherit; font-size: 0.86rem; font-weight: 600; background: var(--bg); color: var(--ink);
+}
+input[type="color"] { height: 36px; padding: 2px; cursor: pointer; }
+.row-item {
+  border: 1.5px solid var(--ink); border-radius: 9px; padding: 10px 12px;
+  background: var(--bg); margin-bottom: 8px;
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.toast {
+  position: fixed; bottom: 18px; right: 18px; z-index: 9999;
+  background: var(--ink); color: var(--lime); padding: 10px 16px;
+  border-radius: 10px; font-weight: 800; font-size: 0.86rem; display: none;
+  box-shadow: 4px 4px 0 rgba(0,0,0,0.3);
+}
+@media (max-width: 760px) { .g2, .g3 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- Login Gate -->
+  <div id="gate" class="card" style="max-width:420px;margin:70px auto;text-align:center;">
+    <span style="background:var(--ink);color:var(--lime);padding:4px 10px;border-radius:7px;font-weight:900;font-size:0.8rem;">🔐 ADMIN ACCESS</span>
+    <h2 style="margin:10px 0 6px;">Study Zine Control Center</h2>
+    <p style="font-size:0.85rem;color:#52524E;margin:0 0 14px;">Default password: <code>vedant2026</code></p>
+    <input id="pass-in" type="password" placeholder="Enter admin password..." onkeydown="if(event.key==='Enter')unlock()">
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;">
+      <button class="btn btn-lime" onclick="unlock()">🔓 Unlock Admin</button>
+      <a class="btn" href="../">← Back Home</a>
+    </div>
+    <p id="gate-err" style="color:#be123c;font-weight:800;font-size:0.82rem;margin-top:10px;"></p>
+  </div>
+
+  <!-- Main Admin Workspace -->
+  <div id="app" style="display:none;">
+    <header class="nav">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="background:var(--ink);color:var(--lime);padding:4px 10px;border-radius:7px;font-weight:900;font-size:0.8rem;">ADMIN</span>
+        <strong>Study Zine CMS</strong>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-lime" onclick="saveAll(true)">💾 Save &amp; Sync Sheet</button>
+        <a class="btn btn-sky" href="../">👁️ View Site ↗</a>
+        <button class="btn btn-rose" onclick="logout()">Lock</button>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" onclick="tab('t-panels', this)">📚 Panels &amp; Files</button>
+      <button class="tab" onclick="tab('t-site', this)">🎨 Site &amp; Colors</button>
+      <button class="tab" onclick="tab('t-fc', this)">🃏 Flashcards</button>
+      <button class="tab" onclick="tab('t-mcq', this)">⚡ MCQs</button>
+      <button class="tab" onclick="tab('t-sync', this)">☁️ Google Sheet &amp; Drive</button>
+    </div>
+
+    <!-- 1. Panels & Files -->
+    <div id="t-panels" class="panel active">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <h3 style="margin:0;">Subject Panels (Add, Edit, Reorder, Delete)</h3>
+          <button class="btn btn-lime" onclick="addPanel()">+ New Panel</button>
+        </div>
+        <div id="panels-list"></div>
+      </div>
+    </div>
+
+    <!-- 2. Site & Theme Settings -->
+    <div id="t-site" class="panel">
+      <div class="card">
+        <h3 style="margin-top:0;">Site Branding, Text &amp; Theme</h3>
+        <div class="g3">
+          <div><label>Top Badge</label><input id="s-badge" type="text"></div>
+          <div><label>Site Title</label><input id="s-title" type="text"></div>
+          <div><label>Search Placeholder</label><input id="s-search" type="text"></div>
+          <div><label>Footer Badge</label><input id="s-fbadge" type="text"></div>
+          <div><label>Footer Name</label><input id="s-fname" type="text"></div>
+          <div><label>Footer Subtext</label><input id="s-fsub" type="text"></div>
+          <div><label>Default Theme</label><select id="s-theme"><option value="light">Light</option><option value="dark">Dark</option></select></div>
+          <div><label>Change Local Admin Password</label><input id="s-newpass" type="password" placeholder="Leave blank to keep"></div>
+        </div>
+        <div style="margin-top:14px;">
+          <button class="btn btn-lime" onclick="applySiteForm()">Apply &amp; Save</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Flashcards -->
+    <div id="t-fc" class="panel">
+      <div class="card">
+        <h3 style="margin-top:0;">Add Flashcard</h3>
+        <div class="g2">
+          <div><label>Subject</label><select id="fc-add-subj"></select></div>
+          <div><label>Tag</label><input id="fc-add-tag" type="text" value="Concept Card"></div>
+        </div>
+        <div style="margin-top:8px;"><label>Question / Front</label><input id="fc-add-q" type="text" placeholder="e.g. What is Article 32?"></div>
+        <div style="margin-top:8px;"><label>Answer / Back</label><textarea id="fc-add-a" rows="3" placeholder="Answer..."></textarea></div>
+        <button class="btn btn-lime" style="margin-top:10px;" onclick="addFC()">+ Add Flashcard</button>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <h3 style="margin:0;">Manage Flashcards</h3>
+          <select id="fc-filter" style="width:220px;" onchange="renderFCAdmin()"></select>
+        </div>
+        <div id="fc-list"></div>
+      </div>
+    </div>
+
+    <!-- 4. MCQs -->
+    <div id="t-mcq" class="panel">
+      <div class="card">
+        <h3 style="margin-top:0;">Add MCQ</h3>
+        <div class="g2">
+          <div><label>Subject</label><select id="q-add-subj"></select></div>
+          <div><label>Correct Option (1–4)</label><select id="q-add-ans"><option value="0">Option 1</option><option value="1">Option 2</option><option value="2">Option 3</option><option value="3">Option 4</option></select></div>
+        </div>
+        <div style="margin-top:8px;"><label>Question</label><input id="q-add-q" type="text"></div>
+        <div class="g2" style="margin-top:8px;">
+          <div><label>Option 1</label><input id="q-o0" type="text"></div>
+          <div><label>Option 2</label><input id="q-o1" type="text"></div>
+          <div><label>Option 3</label><input id="q-o2" type="text"></div>
+          <div><label>Option 4</label><input id="q-o3" type="text"></div>
+        </div>
+        <div style="margin-top:8px;"><label>Explanation</label><input id="q-add-exp" type="text"></div>
+        <button class="btn btn-lime" style="margin-top:10px;" onclick="addMCQ()">+ Add MCQ</button>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <h3 style="margin:0;">Manage MCQs</h3>
+          <select id="q-filter" style="width:220px;" onchange="renderMCQAdmin()"></select>
+        </div>
+        <div id="q-list"></div>
+      </div>
+    </div>
+
+    <!-- 5. Sync & Drive -->
+    <div id="t-sync" class="panel">
+      <div class="card">
+        <h3 style="margin-top:0;">☁️ Google Sheets + Google Drive Backend</h3>
+        <div class="g2">
+          <div><label>Google Apps Script Web App URL</label><input id="sync-url" type="text" placeholder="https://script.google.com/macros/s/.../exec"></div>
+          <div><label>Google Drive Root Folder ID</label><input id="drive-fid" type="text" placeholder="1AbCdEfGhIjKlMnOpQrStUvWxYz"></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+          <button class="btn btn-lime" onclick="pushSheet()">⬆ Push All to Sheet</button>
+          <button class="btn btn-sky" onclick="pullSheet()">⬇ Pull from Sheet</button>
+          <button class="btn btn-tan" onclick="scanDriveFolder()">🔄 Scan Drive Folder (Auto-Import PDFs &amp; Images)</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;">🐙 GitHub Direct File &amp; Image Upload (Optional)</h3>
+        <p style="font-size:0.83rem;margin-top:0;">Add a GitHub Personal Access Token (stored only in your browser) to upload new PDFs/Images straight into your repo from Admin!</p>
+        <div class="g3">
+          <div><label>GitHub Owner</label><input id="gh-owner" type="text" placeholder="devnandanpathology"></div>
+          <div><label>Repo Name</label><input id="gh-repo" type="text" placeholder="sem3-study-hub"></div>
+          <div><label>GitHub Token (PAT)</label><input id="gh-token" type="password" placeholder="ghp_..."></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+          <button class="btn btn-ink" onclick="saveGH()">Save GitHub Config</button>
+          <button class="btn btn-tan" onclick="pushDataJsToGitHub()">🚀 Publish data.js to GitHub</button>
+          <button class="btn" onclick="downloadDataJs()">⬇ Download data.js</button>
+          <button class="btn btn-rose" onclick="resetDefault()">↺ Reset to Default</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const STATE_KEY = 'study_zine_state_v1';
+const PASS_KEY = 'study_zine_admin_pass';
+const GH_KEY = 'study_zine_gh_cfg';
+let ADMIN_PASS = localStorage.getItem(PASS_KEY) || 'vedant2026';
+
+let SITE = (function () {
+  try {
+    const c = localStorage.getItem(STATE_KEY);
+    if (c) return JSON.parse(c);
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(window.DEFAULT_SITE_DATA));
+})();
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => { t.style.display = 'none'; }, 2800);
+}
+
+async function unlock() {
+  const val = document.getElementById('pass-in').value;
+  const url = (SITE.settings && SITE.settings.scriptUrl) || '';
+  if (val === ADMIN_PASS) {
+    enterApp(val);
+    return;
+  }
+  if (url) {
+    try {
+      const r = await fetch(url, { method: 'POST', body: JSON.stringify({ action: 'verify', password: val }) });
+      const res = await r.json();
+      if (res.ok) { ADMIN_PASS = val; localStorage.setItem(PASS_KEY, val); enterApp(val); return; }
+    } catch (e) {}
+  }
+  document.getElementById('gate-err').textContent = 'Wrong password!';
+}
+
+function enterApp(pass) {
+  sessionStorage.setItem('sz_unlocked', pass);
+  document.getElementById('gate').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  initAll();
+}
+function logout() {
+  sessionStorage.removeItem('sz_unlocked');
+  location.reload();
+}
+if (sessionStorage.getItem('sz_unlocked') === ADMIN_PASS) {
+  document.getElementById('gate').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  setTimeout(initAll, 0);
+}
+
+function tab(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function saveLocal() {
+  SITE.updatedAt = new Date().toISOString();
+  localStorage.setItem(STATE_KEY, JSON.stringify(SITE));
+}
+
+async function saveAll(syncSheet) {
+  saveLocal();
+  toast('Saved locally (0ms instant)!');
+  if (syncSheet && SITE.settings && SITE.settings.scriptUrl) {
+    await pushSheet();
+  }
+}
+
+async function pushSheet() {
+  const url = document.getElementById('sync-url').value.trim();
+  if (!url) { toast('Enter Apps Script URL first!'); return; }
+  SITE.settings.scriptUrl = url;
+  saveLocal();
+  try {
+    const r = await fetch(url, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'save', password: ADMIN_PASS, data: SITE })
+    });
+    const res = await r.json();
+    if (res.ok) toast('✅ Synced to Google Sheet!');
+    else toast('❌ Sheet error: ' + res.error);
+  } catch (e) { toast('❌ Network error pushing to Sheet'); }
+}
+
+async function pullSheet() {
+  const url = document.getElementById('sync-url').value.trim();
+  if (!url) { toast('Enter Apps Script URL first!'); return; }
+  try {
+    const r = await fetch(url);
+    const res = await r.json();
+    if (res.ok && res.data) {
+      SITE = res.data;
+      SITE.updatedAt = res.updatedAt;
+      localStorage.setItem(STATE_KEY, JSON.stringify(SITE));
+      initAll();
+      toast('⬇ Pulled latest from Google Sheet!');
+    } else toast('Sheet is empty or error.');
+  } catch (e) { toast('❌ Failed to pull from Sheet'); }
+}
+
+function initAll() {
+  const st = SITE.settings || {};
+  document.getElementById('s-badge').value = st.badge || '';
+  document.getElementById('s-title').value = st.title || '';
+  document.getElementById('s-search').value = st.searchPlaceholder || '';
+  document.getElementById('s-fbadge').value = st.footerBadge || '';
+  document.getElementById('s-fname').value = st.footerName || '';
+  document.getElementById('s-fsub').value = st.footerSub || '';
+  document.getElementById('s-theme').value = st.defaultTheme || 'light';
+  document.getElementById('sync-url').value = st.scriptUrl || '';
+  document.getElementById('drive-fid').value = st.driveFolderId || '';
+
+  const gh = JSON.parse(localStorage.getItem(GH_KEY) || '{}');
+  document.getElementById('gh-owner').value = gh.owner || 'devnandanpathology';
+  document.getElementById('gh-repo').value = gh.repo || 'sem3-study-hub';
+  document.getElementById('gh-token').value = gh.token || '';
+
+  renderPanels();
+  populateSubjSelects();
+  renderFCAdmin();
+  renderMCQAdmin();
+}
+
+function applySiteForm() {
+  SITE.settings.badge = document.getElementById('s-badge').value;
+  SITE.settings.title = document.getElementById('s-title').value;
+  SITE.settings.searchPlaceholder = document.getElementById('s-search').value;
+  SITE.settings.footerBadge = document.getElementById('s-fbadge').value;
+  SITE.settings.footerName = document.getElementById('s-fname').value;
+  SITE.settings.footerSub = document.getElementById('s-fsub').value;
+  SITE.settings.defaultTheme = document.getElementById('s-theme').value;
+  const np = document.getElementById('s-newpass').value.trim();
+  if (np) {
+    ADMIN_PASS = np;
+    localStorage.setItem(PASS_KEY, np);
+    if (SITE.settings.scriptUrl) {
+      fetch(SITE.settings.scriptUrl, { method: 'POST', body: JSON.stringify({ action: 'changePassword', password: ADMIN_PASS, newPassword: np }) }).catch(() => {});
+    }
+  }
+  saveAll(true);
+}
+
+// Panels CRUD
+function renderPanels() {
+  const el = document.getElementById('panels-list');
+  el.innerHTML = (SITE.subjects || []).map((s, i) => `
+    <div class="card" style="background:${s.bg || '#fff'};margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <strong>#${i + 1} • ${s.code} — ${s.name}</strong>
+        <div style="display:flex;gap:6px;">
+          <button class="btn" onclick="movePanel(${i}, -1)">▲</button>
+          <button class="btn" onclick="movePanel(${i}, 1)">▼</button>
+          <button class="btn btn-rose" onclick="delPanel(${i})">🗑 Delete</button>
+        </div>
+      </div>
+      <div class="g3">
+        <div><label>Subject Code</label><input type="text" value="${esc(s.code)}" onchange="SITE.subjects[${i}].code=this.value;saveLocal()"></div>
+        <div><label>Short Tag</label><input type="text" value="${esc(s.short)}" onchange="SITE.subjects[${i}].short=this.value;saveLocal()"></div>
+        <div><label>Full Title</label><input type="text" value="${esc(s.name)}" onchange="SITE.subjects[${i}].name=this.value;saveLocal()"></div>
+        <div><label>Exam ISO Date</label><input type="text" value="${esc(s.exam || '')}" onchange="SITE.subjects[${i}].exam=this.value;saveLocal()"></div>
+        <div><label>Exam Label</label><input type="text" value="${esc(s.exam_label || '')}" onchange="SITE.subjects[${i}].exam_label=this.value;saveLocal()"></div>
+        <div class="g2">
+          <div><label>Light Color</label><input type="color" value="${s.bg || '#FFFFFF'}" onchange="SITE.subjects[${i}].bg=this.value;saveLocal();renderPanels()"></div>
+          <div><label>Dark Color</label><input type="color" value="${s.darkBg || '#1E293B'}" onchange="SITE.subjects[${i}].darkBg=this.value;saveLocal()"></div>
+        </div>
+      </div>
+      <div style="margin-top:8px;"><label>Topics Description</label><input type="text" value="${esc(s.topics || '')}" onchange="SITE.subjects[${i}].topics=this.value;saveLocal()"></div>
+      <div class="g3" style="margin-top:8px;">
+        <div><label>Guide PDF URL</label><input type="text" value="${esc(s.guideUrl || '')}" onchange="SITE.subjects[${i}].guideUrl=this.value;saveLocal()"></div>
+        <div><label>MindMap PDF URL</label><input type="text" value="${esc(s.mindmapUrl || '')}" onchange="SITE.subjects[${i}].mindmapUrl=this.value;saveLocal()"></div>
+        <div><label>Audio Reader URL</label><input type="text" value="${esc(s.readerUrl || '')}" onchange="SITE.subjects[${i}].readerUrl=this.value;saveLocal()"></div>
+      </div>
+
+      <details style="margin-top:10px;background:#fff;border:1.5px solid #141414;border-radius:9px;padding:10px;">
+        <summary style="cursor:pointer;font-weight:800;">📂 Manage PDFs (${(s.originals||[]).length}) &amp; Images (${(s.images||[]).length})</summary>
+        <div style="margin-top:10px;">
+          <div class="g3">
+            <div><label>New File/Image Name</label><input id="fn-${i}" type="text" placeholder="e.g. Unit 1 Notes.pdf"></div>
+            <div><label>URL / Drive Link</label><input id="fu-${i}" type="text" placeholder="https://... or 01-ic/..."></div>
+            <div><label>Type &amp; Action</label>
+              <div style="display:flex;gap:6px;">
+                <select id="ft-${i}"><option value="pdf">PDF / Doc</option><option value="img">Image</option></select>
+                <button class="btn btn-lime" onclick="addFileUrl(${i})">+ Add</button>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <label style="margin:0;">Or Upload File from Device:</label>
+            <input type="file" id="fup-${i}" onchange="uploadFile(${i}, this)">
+          </div>
+          <div style="margin-top:10px;">
+            ${(s.originals || []).map((o, fi) => `
+              <div class="row-item">
+                <input type="text" style="flex:2;min-width:160px;" value="${esc(o.name)}" onchange="renameOrig(${i},${fi},this.value)">
+                <input type="text" style="flex:2;min-width:160px;" value="${esc(o.url)}" onchange="SITE.subjects[${i}].originals[${fi}].url=this.value;saveLocal()">
+                <button class="btn btn-rose" onclick="deleteOrig(${i},${fi})">🗑</button>
+              </div>
+            `).join('')}
+            ${(s.images || []).map((im, ii) => `
+              <div class="row-item" style="background:var(--sky);">
+                <span>🖼️</span>
+                <input type="text" style="flex:2;min-width:160px;" value="${esc(im.name)}" onchange="renameImg(${i},${ii},this.value)">
+                <input type="text" style="flex:2;min-width:160px;" value="${esc(im.url)}" onchange="SITE.subjects[${i}].images[${ii}].url=this.value;saveLocal()">
+                <button class="btn btn-rose" onclick="deleteImg(${i},${ii})">🗑</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </details>
+    </div>
+  `).join('');
+}
+
+function esc(v) { return String(v || '').replace(/"/g, '&quot;'); }
+
+function addPanel() {
+  const code = prompt('New Subject Code (e.g. BE03000999):', 'BE03000999');
+  if (!code) return;
+  SITE.subjects.push({
+    id: 'subj_' + Date.now(),
+    short_dir: code.toLowerCase(),
+    code: code,
+    short: 'NEW',
+    name: 'New Subject',
+    exam: '2027-01-15T10:30:00',
+    exam_label: '15 Jan • 10:30 AM',
+    bg: '#BAE6FD',
+    darkBg: '#0C4A6E',
+    topics: 'Add topics description...',
+    guideUrl: '', mindmapUrl: '', readerUrl: '',
+    originals: [], images: []
+  });
+  saveLocal(); initAll(); toast('New panel added!');
+}
+function movePanel(i, dir) {
+  const j = i + dir;
+  if (j < 0 || j >= SITE.subjects.length) return;
+  [SITE.subjects[i], SITE.subjects[j]] = [SITE.subjects[j], SITE.subjects[i]];
+  saveLocal(); renderPanels();
+}
+function delPanel(i) {
+  if (!confirm('Delete this subject panel?')) return;
+  SITE.subjects.splice(i, 1);
+  saveLocal(); initAll();
+}
+
+function addFileUrl(i) {
+  const name = document.getElementById(`fn-${i}`).value.trim();
+  const url = document.getElementById(`fu-${i}`).value.trim();
+  const type = document.getElementById(`ft-${i}`).value;
+  if (!name || !url) { toast('Enter name and URL!'); return; }
+  if (type === 'img') {
+    SITE.subjects[i].images = SITE.subjects[i].images || [];
+    SITE.subjects[i].images.push({ name, url });
+  } else {
+    SITE.subjects[i].originals = SITE.subjects[i].originals || [];
+    SITE.subjects[i].originals.push({ name, url, size: 'Link', type: 'pdf' });
+  }
+  saveLocal(); renderPanels(); toast('Added!');
+}
+
+async function uploadFile(i, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const scriptUrl = document.getElementById('sync-url').value.trim() || (SITE.settings && SITE.settings.scriptUrl) || '';
+  const folderId = document.getElementById('drive-fid').value.trim() || (SITE.settings && SITE.settings.driveFolderId) || '';
+  const isImg = file.type.startsWith('image/');
+
+  // 1. Primary: Upload directly to Google Drive via Apps Script
+  if (scriptUrl && folderId) {
+    toast('Uploading to Google Drive...');
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const b64 = reader.result.split(',')[1];
+      try {
+        const res = await fetch(scriptUrl, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'uploadDrive',
+            password: ADMIN_PASS,
+            folderId: folderId,
+            subfolder: SITE.subjects[i].short_dir || 'uploads',
+            fileName: file.name,
+            mimeType: file.type || 'application/pdf',
+            base64: b64
+          })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Drive upload failed');
+        if (isImg) {
+          SITE.subjects[i].images = SITE.subjects[i].images || [];
+          SITE.subjects[i].images.push({ name: file.name, url: data.url, driveId: data.fileId });
+        } else {
+          SITE.subjects[i].originals = SITE.subjects[i].originals || [];
+          SITE.subjects[i].originals.push({ name: file.name, url: data.url, size: data.size, driveId: data.fileId, type: 'pdf' });
+        }
+        saveLocal(); renderPanels(); toast('✅ Uploaded to Google Drive!');
+      } catch (e) { toast('❌ Drive upload failed: ' + e.message); }
+    };
+    reader.readAsDataURL(file);
+    return;
+  }
+
+  // 2. Fallback: Embed small image
+  if (isImg && file.size < 450000) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      SITE.subjects[i].images = SITE.subjects[i].images || [];
+      SITE.subjects[i].images.push({ name: file.name, url: reader.result });
+      saveLocal(); renderPanels(); toast('✅ Image embedded!');
+    };
+    reader.readAsDataURL(file);
+  } else {
+    toast('Paste Google Apps Script URL + Drive Folder ID in Sync tab first!');
+  }
+}
+
+async function scanDriveFolder() {
+  const scriptUrl = document.getElementById('sync-url').value.trim();
+  const folderId = document.getElementById('drive-fid').value.trim();
+  if (!scriptUrl || !folderId) { toast('Enter Script URL and Drive Folder ID!'); return; }
+  SITE.settings.scriptUrl = scriptUrl;
+  SITE.settings.driveFolderId = folderId;
+  toast('Scanning Google Drive folders...');
+  try {
+    const r = await fetch(scriptUrl, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'scanDrive', password: ADMIN_PASS, folderId: folderId })
+    });
+    const res = await r.json();
+    if (!res.ok) { toast('❌ ' + res.error); return; }
+    const folders = res.folders || {};
+    SITE.subjects.forEach(s => {
+      const f = folders[s.short_dir];
+      if (!f) return;
+      const g = f.pdfs.find(p => p.name.toLowerCase() === 'guide.pdf');
+      const m = f.pdfs.find(p => p.name.toLowerCase() === 'mindmap.pdf');
+      if (g) s.guideUrl = g.url;
+      if (m) s.mindmapUrl = m.url;
+      s.originals = f.pdfs.filter(p => p.name.toLowerCase() !== 'guide.pdf' && p.name.toLowerCase() !== 'mindmap.pdf');
+      s.images = f.images || [];
+    });
+    saveAll(true);
+    renderPanels();
+    toast('✅ Imported all PDFs & Images from Google Drive!');
+  } catch (e) { toast('❌ Drive scan failed'); }
+}
+
+function renameOrig(si, fi, val) {
+  const item = SITE.subjects[si].originals[fi];
+  item.name = val;
+  saveLocal();
+  if (item.driveId && SITE.settings.scriptUrl) {
+    fetch(SITE.settings.scriptUrl, { method: 'POST', body: JSON.stringify({ action: 'renameDriveFile', password: ADMIN_PASS, fileId: item.driveId, newName: val }) }).catch(() => {});
+  }
+}
+function deleteOrig(si, fi) {
+  const item = SITE.subjects[si].originals[fi];
+  SITE.subjects[si].originals.splice(fi, 1);
+  saveLocal(); renderPanels();
+  if (item.driveId && SITE.settings.scriptUrl) {
+    fetch(SITE.settings.scriptUrl, { method: 'POST', body: JSON.stringify({ action: 'deleteDriveFile', password: ADMIN_PASS, fileId: item.driveId }) }).catch(() => {});
+  }
+}
+function renameImg(si, ii, val) {
+  const item = SITE.subjects[si].images[ii];
+  item.name = val;
+  saveLocal();
+  if (item.driveId && SITE.settings.scriptUrl) {
+    fetch(SITE.settings.scriptUrl, { method: 'POST', body: JSON.stringify({ action: 'renameDriveFile', password: ADMIN_PASS, fileId: item.driveId, newName: val }) }).catch(() => {});
+  }
+}
+function deleteImg(si, ii) {
+  const item = SITE.subjects[si].images[ii];
+  SITE.subjects[si].images.splice(ii, 1);
+  saveLocal(); renderPanels();
+  if (item.driveId && SITE.settings.scriptUrl) {
+    fetch(SITE.settings.scriptUrl, { method: 'POST', body: JSON.stringify({ action: 'deleteDriveFile', password: ADMIN_PASS, fileId: item.driveId }) }).catch(() => {});
+  }
+}
+
+// Flashcards & MCQs
+function populateSubjSelects() {
+  const opts = (SITE.subjects || []).map(s => `<option value="${s.code}">${s.short} — ${s.name}</option>`).join('');
+  ['fc-add-subj', 'q-add-subj'].forEach(id => document.getElementById(id).innerHTML = opts);
+  ['fc-filter', 'q-filter'].forEach(id => document.getElementById(id).innerHTML = '<option value="ALL">All Subjects</option>' + opts);
+}
+
+function addFC() {
+  const code = document.getElementById('fc-add-subj').value;
+  const s = SITE.subjects.find(x => x.code === code) || {};
+  const q = document.getElementById('fc-add-q').value.trim();
+  const a = document.getElementById('fc-add-a').value.trim();
+  const tag = document.getElementById('fc-add-tag').value.trim() || 'Card';
+  if (!q || !a) return;
+  SITE.flashcards.unshift({ code, subject: s.name || code, q, a, tag });
+  document.getElementById('fc-add-q').value = '';
+  document.getElementById('fc-add-a').value = '';
+  saveLocal(); renderFCAdmin(); toast('Flashcard added!');
+}
+function renderFCAdmin() {
+  const f = document.getElementById('fc-filter').value;
+  const list = (SITE.flashcards || []).map((c, idx) => ({ c, idx })).filter(({ c }) => f === 'ALL' || c.code === f);
+  document.getElementById('fc-list').innerHTML = list.slice(0, 60).map(({ c, idx }) => `
+    <div class="row-item">
+      <div style="flex:1;min-width:220px;"><b>[${c.code}] ${c.q}</b><div style="font-size:0.8rem;">${c.a.slice(0, 120)}...</div></div>
+      <button class="btn btn-rose" onclick="SITE.flashcards.splice(${idx},1);saveLocal();renderFCAdmin()">🗑</button>
+    </div>
+  `).join('');
+}
+
+function addMCQ() {
+  const code = document.getElementById('q-add-subj').value;
+  const q = document.getElementById('q-add-q').value.trim();
+  const opts = [0,1,2,3].map(i => document.getElementById(`q-o${i}`).value.trim());
+  const ans = parseInt(document.getElementById('q-add-ans').value, 10);
+  const exp = document.getElementById('q-add-exp').value.trim();
+  if (!q || opts.some(x => !x)) return;
+  SITE.mcqs.unshift({ code, q, opts, ans, exp });
+  saveLocal(); renderMCQAdmin(); toast('MCQ added!');
+}
+function renderMCQAdmin() {
+  const f = document.getElementById('q-filter').value;
+  const list = (SITE.mcqs || []).map((m, idx) => ({ m, idx })).filter(({ m }) => f === 'ALL' || m.code === f);
+  document.getElementById('q-list').innerHTML = list.map(({ m, idx }) => `
+    <div class="row-item">
+      <div style="flex:1;min-width:220px;"><b>[${m.code}] ${m.q}</b><div style="font-size:0.8rem;">Ans: ${m.opts[m.ans]}</div></div>
+      <button class="btn btn-rose" onclick="SITE.mcqs.splice(${idx},1);saveLocal();renderMCQAdmin()">🗑</button>
+    </div>
+  `).join('');
+}
+
+function saveGH() {
+  localStorage.setItem(GH_KEY, JSON.stringify({
+    owner: document.getElementById('gh-owner').value.trim(),
+    repo: document.getElementById('gh-repo').value.trim(),
+    token: document.getElementById('gh-token').value.trim()
+  }));
+  toast('GitHub config saved in browser!');
+}
+
+async function pushDataJsToGitHub() {
+  const gh = JSON.parse(localStorage.getItem(GH_KEY) || '{}');
+  if (!gh.token || !gh.owner || !gh.repo) { toast('Save GitHub Owner, Repo & Token first!'); return; }
+  const contentStr = 'window.DEFAULT_SITE_DATA = ' + JSON.stringify(SITE) + ';\n';
+  const b64 = btoa(unescape(encodeURIComponent(contentStr)));
+  try {
+    const meta = await fetch(`https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/data.js`, { headers: { 'Authorization': `Bearer ${gh.token}` } });
+    const metaJson = meta.ok ? await meta.json() : {};
+    const res = await fetch(`https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/data.js`, {
+      method: 'PUT',
+      headers: { 'Authorization': `Bearer ${gh.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'Update data.js via Admin', content: b64, sha: metaJson.sha })
+    });
+    if (res.ok) toast('🚀 data.js published to GitHub!');
+    else toast('❌ GitHub publish failed');
+  } catch (e) { toast('❌ Error: ' + e.message); }
+}
+
+function downloadDataJs() {
+  const blob = new Blob(['window.DEFAULT_SITE_DATA = ' + JSON.stringify(SITE) + ';\n'], { type: 'application/javascript' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'data.js';
+  a.click();
+}
+
+function resetDefault() {
+  if (!confirm('Reset all local edits back to default?')) return;
+  localStorage.removeItem(STATE_KEY);
+  SITE = JSON.parse(JSON.stringify(window.DEFAULT_SITE_DATA));
+  initAll();
+  toast('Reset to default!');
+}
+</script>
+</body>
+</html>

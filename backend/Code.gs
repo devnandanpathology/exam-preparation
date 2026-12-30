@@ -1,0 +1,198 @@
+// ============================================================================
+// BE IT Sem 3 Study Hub — Google Sheets + Google Drive Backend (Apps Script)
+// ============================================================================
+// Setup:
+// 1. Create a Google Sheet -> Extensions -> Apps Script -> paste this code.
+// 2. Create a Google Drive folder (e.g. "Sem3 Study Hub") and copy its Folder ID
+//    from the URL: https://drive.google.com/drive/folders/<FOLDER_ID>
+// 3. Deploy -> New deployment -> Web app (Execute as: Me, Who has access: Anyone).
+// 4. Paste the Web App URL + Drive Folder ID in /admin -> Sync & Drive!
+// ============================================================================
+
+const DEFAULT_ADMIN_PASS = "vedant2026";
+const CHUNK_SIZE = 40000;
+
+function getOrCreateSheet(ss, name) {
+  let sh = ss.getSheetByName(name);
+  if (!sh) sh = ss.insertSheet(name);
+  return sh;
+}
+
+function getConfig(ss, key, fallback) {
+  const cfg = getOrCreateSheet(ss, "Config");
+  if (cfg.getLastRow() === 0) {
+    cfg.appendRow(["Key", "Value"]);
+    cfg.appendRow(["adminPassword", DEFAULT_ADMIN_PASS]);
+  }
+  const rows = cfg.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (rows[i][0] === key && rows[i][1]) return String(rows[i][1]);
+  }
+  return fallback;
+}
+
+function setConfig(ss, key, val) {
+  const cfg = getOrCreateSheet(ss, "Config");
+  if (cfg.getLastRow() === 0) cfg.appendRow(["Key", "Value"]);
+  const rows = cfg.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (rows[i][0] === key) {
+      cfg.getRange(i + 1, 2).setValue(val);
+      return;
+    }
+  }
+  cfg.appendRow([key, val]);
+}
+
+function jsonOut(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function getOrCreateSubfolder(rootFolder, name) {
+  const it = rootFolder.getFoldersByName(name);
+  return it.hasNext() ? it.next() : rootFolder.createFolder(name);
+}
+
+function formatBytes(bytes) {
+  if (!bytes) return "File";
+  if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + " MB";
+  return Math.round(bytes / 1024) + " KB";
+}
+
+function doGet(e) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sh = getOrCreateSheet(ss, "SiteState");
+    const lastRow = sh.getLastRow();
+    if (lastRow < 2) return jsonOut({ ok: true, empty: true });
+    const updatedAt = sh.getRange(1, 2).getValue() || "";
+    const vals = sh.getRange(2, 1, lastRow - 1, 1).getValues();
+    const raw = vals.map(r => r[0]).join("");
+    if (!raw) return jsonOut({ ok: true, empty: true });
+    return jsonOut({ ok: true, updatedAt: String(updatedAt), data: JSON.parse(raw) });
+  } catch (err) {
+    return jsonOut({ ok: false, error: err.message });
+  }
+}
+
+function doPost(e) {
+  try {
+    const body = JSON.parse(e.postData.contents);
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const expectedPass = getConfig(ss, "adminPassword", DEFAULT_ADMIN_PASS);
+
+    if (!body.password || body.password !== expectedPass) {
+      return jsonOut({ ok: false, error: "Invalid admin password" });
+    }
+
+    if (body.action === "verify") {
+      return jsonOut({ ok: true, verified: true });
+    }
+
+    if (body.action === "changePassword" && body.newPassword) {
+      setConfig(ss, "adminPassword", String(body.newPassword));
+      logAudit(ss, "PASSWORD_CHANGED", "Updated");
+      return jsonOut({ ok: true });
+    }
+
+    if (body.action === "save" && body.data) {
+      if (body.data.settings && body.data.settings.driveFolderId) {
+        setConfig(ss, "driveFolderId", body.data.settings.driveFolderId);
+      }
+      const sh = getOrCreateSheet(ss, "SiteState");
+      const raw = JSON.stringify(body.data);
+      const now = new Date().toISOString();
+      sh.clearContents();
+      sh.getRange(1, 1, 1, 2).setValues([["updatedAt", now]]);
+      const chunks = [];
+      for (let i = 0; i < raw.length; i += CHUNK_SIZE) {
+        chunks.push([raw.slice(i, i + CHUNK_SIZE)]);
+      }
+      if (chunks.length > 0) sh.getRange(2, 1, chunks.length, 1).setValues(chunks);
+      logAudit(ss, "SAVE_STATE", "Panels: " + (body.data.subjects ? body.data.subjects.length : 0));
+      return jsonOut({ ok: true, updatedAt: now });
+    }
+
+    // Upload PDF or Image straight to Google Drive subject subfolder
+    if (body.action === "uploadDrive") {
+      const folderId = body.folderId || getConfig(ss, "driveFolderId", "");
+      if (!folderId) return jsonOut({ ok: false, error: "Missing Drive Folder ID" });
+      const root = DriveApp.getFolderById(folderId);
+      const sub = getOrCreateSubfolder(root, body.subfolder || "uploads");
+      const bytes = Utilities.base64Decode(body.base64);
+      const blob = Utilities.newBlob(bytes, body.mimeType || "application/octet-stream", body.fileName);
+      const file = sub.createFile(blob);
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      const fileId = file.getId();
+      const viewUrl = (body.mimeType || "").startsWith("image/")
+        ? "https://drive.google.com/thumbnail?id=" + fileId + "&sz=w1600"
+        : "https://drive.google.com/file/d/" + fileId + "/view";
+      logAudit(ss, "DRIVE_UPLOAD", body.subfolder + "/" + body.fileName);
+      return jsonOut({ ok: true, fileId: fileId, url: viewUrl, size: formatBytes(file.getSize()) });
+    }
+
+    // Scan entire Google Drive root folder & return all PDFs/Images grouped by subfolder
+    if (body.action === "scanDrive") {
+      const folderId = body.folderId || getConfig(ss, "driveFolderId", "");
+      if (!folderId) return jsonOut({ ok: false, error: "Missing Drive Folder ID" });
+      setConfig(ss, "driveFolderId", folderId);
+      const root = DriveApp.getFolderById(folderId);
+      const result = {};
+      const folders = root.getFolders();
+      while (folders.hasNext()) {
+        const sub = folders.next();
+        const subName = sub.getName();
+        result[subName] = { pdfs: [], images: [] };
+        const files = sub.getFiles();
+        while (files.hasNext()) {
+          const f = files.next();
+          f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+          const id = f.getId();
+          const mime = f.getMimeType() || "";
+          const name = f.getName();
+          if (mime.startsWith("image/")) {
+            result[subName].images.push({
+              name: name,
+              driveId: id,
+              url: "https://drive.google.com/thumbnail?id=" + id + "&sz=w1600"
+            });
+          } else {
+            result[subName].pdfs.push({
+              name: name,
+              driveId: id,
+              url: "https://drive.google.com/file/d/" + id + "/view",
+              size: formatBytes(f.getSize()),
+              type: "pdf"
+            });
+          }
+        }
+      }
+      logAudit(ss, "SCAN_DRIVE", Object.keys(result).join(", "));
+      return jsonOut({ ok: true, folders: result });
+    }
+
+    if (body.action === "renameDriveFile" && body.fileId && body.newName) {
+      DriveApp.getFileById(body.fileId).setName(body.newName);
+      logAudit(ss, "DRIVE_RENAME", body.newName);
+      return jsonOut({ ok: true });
+    }
+
+    if (body.action === "deleteDriveFile" && body.fileId) {
+      DriveApp.getFileById(body.fileId).setTrashed(true);
+      logAudit(ss, "DRIVE_DELETE", body.fileId);
+      return jsonOut({ ok: true });
+    }
+
+    return jsonOut({ ok: false, error: "Unknown action" });
+  } catch (err) {
+    return jsonOut({ ok: false, error: err.message });
+  }
+}
+
+function logAudit(ss, action, detail) {
+  const log = getOrCreateSheet(ss, "AuditLog");
+  if (log.getLastRow() === 0) log.appendRow(["Timestamp", "Action", "Detail"]);
+  log.appendRow([new Date().toISOString(), action, detail]);
+}
